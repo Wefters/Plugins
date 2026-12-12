@@ -24,11 +24,13 @@ To build all plugins:
 
 Every official Wefter plugin contains five components:
 
-1. `plugin.json`: The manifest declaring the plugin identifier, callable methods, event hooks, Android permissions, Gradle dependencies, and iOS Info.plist keys.
+1. `plugin.json`: The manifest declaring the plugin identifier, the Wefter versions and platforms it supports (`manifestVersion`, `wefter`, `platforms`), callable methods, event hooks, Android permissions, Gradle dependencies, and iOS Info.plist keys.
 2. `src/index.ts`: The TypeScript interface exporting a typed proxy object generated with `definePlugin` from `@wefterjs/core`.
 3. `android/`: The native Kotlin implementation extending `WefterPlugin`. Methods exposed to JavaScript are annotated with `@WefterMethod`.
-4. `ios/`: The native Swift implementation conforming to `WefterPlugin`. Methods exposed to JavaScript are marked with `@objc`.
+4. `ios/`: The native Swift implementation subclassing `WefterPlugin`. Methods exposed to JavaScript are marked with a `// @WefterMethod` comment.
 5. `test/`: Vitest test suites mocking bridge behavior using `@wefterjs/core/testing`.
+
+Every plugin's Kotlin is compiled into one package in the app, and every plugin's Swift into one module. Start each native file name and top-level type name with the plugin's class name prefix (`Scanner…` for `scanner`), or make the type `private`, so it can't clash with another plugin's. `@wefterjs/core` goes under `peerDependencies` (and `devDependencies`), so the app and every plugin share one copy. `wefter plugin validate` checks all of this. See [Compatibility & Naming](https://wefter.dev/plugin/compatibility-and-naming).
 
 ## Developing an existing plugin
 
