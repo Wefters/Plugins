@@ -43,3 +43,6 @@
 [submodule "App"]
 	path = App
 	url = git@github.com:Wefters/App.git
+[submodule "Background"]
+	path = Background
+	url = git@github.com:Wefters/Background.git
