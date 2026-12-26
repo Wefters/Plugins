@@ -46,3 +46,9 @@
 [submodule "Background"]
 	path = Background
 	url = git@github.com:Wefters/Background.git
+[submodule "Notifications"]
+	path = Notifications
+	url = git@github.com:Wefters/Notification.git
+[submodule "PushNotification"]
+	path = PushNotification
+	url = git@github.com:Wefters/Push-Notification.git

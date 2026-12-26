@@ -21,6 +21,7 @@ remote_url="git@github.com:Wefters/"
 
 declare -A PLUGINS=(
     ["App"]="App.git"
+    ["Background"]="Background.git"
     ["Biometric"]="Biometric.git"
     ["Browser"]="Browser.git"
     ["Clipboard"]="Clipboard.git"
@@ -29,6 +30,8 @@ declare -A PLUGINS=(
     ["FlashLight"]="Flashlight.git"
     ["Haptics"]="Haptics.git"
     ["Network"]="Network.git"
+    ["Notifications"]="Notification.git"
+    ["PushNotification"]="Push-Notification.git"
     ["Scanner"]="Scanner.git"
     ["Screen"]="Screen.git"
     ["SecureStorage"]="SecureStorage.git"
