@@ -73,6 +73,10 @@ To propose and create a new official plugin:
 2. If you are adding a new plugin or updating submodule pointers in this aggregator repository, submit a pull request to `https://github.com/Wefters/Plugins`.
 3. Fill out the pull request template completely and link related issues.
 
+## Releasing
+
+Maintainers publish the plugins with the **Publish Plugins** workflow, after the CLI. See [RELEASING.md](https://github.com/Wefters/Wefter/blob/master/RELEASING.md) in the Wefter repository.
+
 ## License
 
 All official plugins are released under the [MIT License](LICENSE).

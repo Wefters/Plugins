@@ -16,6 +16,7 @@ on:
         options:
           - all
           - App
+          - Background
           - Biometric
           - Browser
           - Clipboard
@@ -24,16 +25,31 @@ on:
           - FlashLight
           - Haptics
           - Network
+          - Notifications
+          - PushNotification
           - Scanner
           - Screen
           - SecureStorage
           - Share
           - Storage
+      dry_run:
+        description: 'Only check, build and test; publish nothing'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish-plugins
+
+permissions:
+  contents: read
 
 jobs:
   prepare:
-    name: Build & Test Plugins
+    name: Check, build & test plugins
     runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.plan.outputs.plugins }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -53,35 +69,27 @@ jobs:
         with:
           node-version: 26
 
-      - name: Build & test selected plugin(s)
+      - name: Decide what to publish
+        id: plan
         env:
-          TARGET_PLUGIN: ${{ inputs.plugin }}
+          TARGET: ${{ inputs.plugin }}
+          BETA: ${{ inputs.beta }}
+          REF: ${{ github.ref }}
+        run: node .github/scripts/plan-release.mjs
+
+      - name: Build & test
+        env:
+          PLUGINS: ${{ steps.plan.outputs.plugins }}
         run: |
-          for dir in */; do
-            dir="${dir%/}"
-            [ -f "$dir/package.json" ] || continue
-            if [ "$TARGET_PLUGIN" != "all" ] && [ "$TARGET_PLUGIN" != "$dir" ]; then
-              continue
-            fi
-            if [ "$TARGET_PLUGIN" = "all" ] && [ "$dir" = "ErrorTest" ]; then
-              continue
-            fi
+          for dir in $PLUGINS; do
             echo "=== Prepare: $dir ==="
-            (
-              cd "$dir"
-              pnpm install --no-frozen-lockfile
-              if node -e 'const p=require("./package.json"); process.exit(p.scripts?.build ? 0 : 1)'; then
-                pnpm run build
-              fi
-              if node -e 'const p=require("./package.json"); process.exit(p.scripts?.test ? 0 : 1)'; then
-                pnpm run test
-              fi
-            )
+            (cd "$dir" && pnpm install --no-frozen-lockfile && pnpm run build && pnpm run --if-present test && npm pack --dry-run)
           done
 
   publish:
-    name: Publish Plugins to npm
+    name: Publish plugins to npm
     needs: prepare
+    if: ${{ !inputs.dry_run && needs.prepare.outputs.plugins != '' }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.beta && 'npm-beta' || 'npm-production' }}
     permissions:
@@ -107,37 +115,38 @@ jobs:
           node-version: 26
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Publish selected plugin(s) via OIDC
+      # When one fails, run the workflow again: it skips the versions that are already on npm.
+      - name: Publish via OIDC
         env:
-          TARGET_PLUGIN: ${{ inputs.plugin }}
-          IS_BETA: ${{ inputs.beta }}
+          PLUGINS: ${{ needs.prepare.outputs.plugins }}
+          NPM_TAG: ${{ inputs.beta && 'beta' || 'latest' }}
         run: |
-          for dir in */; do
-            dir="${dir%/}"
-            [ -f "$dir/package.json" ] || continue
-            if [ "$TARGET_PLUGIN" != "all" ] && [ "$TARGET_PLUGIN" != "$dir" ]; then
-              continue
-            fi
-            if [ "$TARGET_PLUGIN" = "all" ] && [ "$dir" = "ErrorTest" ]; then
-              continue
-            fi
-            NAME=$(node -p 'require("./'"$dir"'/package.json").name')
-            VER=$(node -p 'require("./'"$dir"'/package.json").version')
-            if npm view "${NAME}@${VER}" version >/dev/null 2>&1; then
-              echo "Skipping ${NAME}@${VER} (already published)"
-              continue
-            fi
-            echo "=== Publishing ${NAME}@${VER} ==="
-            (
-              cd "$dir"
-              pnpm install --no-frozen-lockfile
-              if node -e 'const p=require("./package.json"); process.exit(p.scripts?.build ? 0 : 1)'; then
-                pnpm run build
-              fi
-              if [ "$IS_BETA" = "true" ]; then
-                npm publish --provenance --access public --tag beta
-              else
-                npm publish --provenance --access public
-              fi
-            )
+          for dir in $PLUGINS; do
+            echo "=== Publishing: $dir ==="
+            (cd "$dir" && pnpm install --no-frozen-lockfile && pnpm run build && npm publish --provenance --access public --tag "$NPM_TAG")
+          done
+
+  tag:
+    name: Tag the released plugins
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Init submodules over HTTPS
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init --recursive
+
+      - name: Push one tag per plugin, such as background-v1.1.0
+        env:
+          PLUGINS: ${{ needs.prepare.outputs.plugins }}
+        run: |
+          for dir in $PLUGINS; do
+            tag=$(node -p "const p = require('./$dir/package.json'); p.name.split('/')[1] + '-v' + p.version")
+            git tag "$tag"
+            git push origin "refs/tags/$tag"
           done
