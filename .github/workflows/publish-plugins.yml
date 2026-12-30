@@ -16,6 +16,7 @@ on:
         options:
           - all
           - App
+          - Background
           - Biometric
           - Browser
           - Clipboard
@@ -24,6 +25,8 @@ on:
           - FlashLight
           - Haptics
           - Network
+          - Notification
+          - Push-Notification
           - Scanner
           - Screen
           - SecureStorage
