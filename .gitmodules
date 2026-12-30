@@ -43,3 +43,12 @@
 [submodule "App"]
 	path = App
 	url = git@github.com:Wefters/App.git
+[submodule "Notification"]
+	path = Notification
+	url = git@github.com:Wefters/Notification.git
+[submodule "Push-Notification"]
+	path = Push-Notification
+	url = git@github.com:Wefters/Push-Notification.git
+[submodule "Background"]
+	path = Background
+	url = git@github.com:Wefters/Background.git
